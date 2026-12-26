@@ -1,0 +1,10 @@
+{
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "jsdom": "31.3.0"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node tests/reviews.test.mjs && node tests/google.test.mjs && node tests/google.test.mjs --naver && node tests/schema.test.mjs && node tests/console.test.mjs"
+  }
+}
