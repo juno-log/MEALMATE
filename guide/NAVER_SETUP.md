@@ -15,7 +15,7 @@ v0.9.4 기준 기존 MEALMATE는 제공자 등록과 기존 회원 연결을 확
 | 애플리케이션 이름 | MEALMATE |
 | 사용 API | 네이버 로그인 |
 | 환경 | PC 웹. 모바일 웹 항목이 따로 있다면 같은 웹 서비스도 등록 |
-| 서비스 URL | http://127.0.0.1:8000/ |
+| 서비스 URL | http://127.0.0.1:8001/ |
 | Callback URL | https://kxvyfdfqfezkfrywfexo.supabase.co/auth/v1/callback |
 | OpenID Connect | 선택 항목이 보이면 사용 |
 | 제공 정보 | 이용자 식별자만 사용. 이메일·별명·사진·실명·전화번호 등 추가 정보는 요청하지 않음 |
@@ -23,7 +23,7 @@ v0.9.4 기준 기존 MEALMATE는 제공자 등록과 기존 회원 연결을 확
 - [ ] 개발자 계정 로그인, 필요한 본인 확인 및 약관 동의를 직접 진행합니다.
 - [ ] 등록 후 앱의 Client ID와 Client Secret을 확인합니다. Supabase 설정 화면에만 입력하세요. 채팅, Git, 자바스크립트, 프로젝트 .env에 넣을 필요가 없습니다.
 - [ ] 개발 중에는 앱 등록 계정 또는 허용된 테스트 계정을 사용합니다. 다른 계정으로 시험할 때는 멤버 관리에서 테스트 계정 추가 가능 여부를 확인합니다.
-- [ ] 로컬 주소 등록이 거절되면 임의 도메인을 입력하지 말고 실제 사용할 HTTPS 개발 주소를 준비합니다. 이때 FastAPI APP_ORIGIN, Supabase 복귀 주소, 네이버 서비스 URL을 함께 변경합니다. 모바일 실기기에서 127.0.0.1은 PC 주소가 아닙니다.
+- [ ] 로컬 주소 등록이 거절되면 임의 도메인을 입력하지 말고 실제 사용할 HTTPS 개발 주소를 준비합니다. 이때 FastAPI MEAL_API_ORIGIN, Supabase 복귀 주소, 네이버 서비스 URL을 함께 변경합니다. 모바일 실기기에서 127.0.0.1은 PC 주소가 아닙니다.
 
 ## 2. Supabase에 제공자 추가
 
@@ -43,14 +43,14 @@ v0.9.4 기준 기존 MEALMATE는 제공자 등록과 기존 회원 연결을 확
 
 - [ ] 표시된 Callback URL이 네이버에 입력한 주소와 정확히 일치하는지 확인합니다. 끝에 슬래시를 추가하지 않습니다.
 - [ ] Create and enable provider로 저장합니다. 이메일 옵션이 보이지 않으면 해당 제공자의 추가 설정을 확인합니다. 찾을 수 없다면 비밀값을 가리고 항목 이름만 공유하세요. 전체 회원의 이메일 인증을 끄지 마세요.
-- [ ] [URL Configuration](https://supabase.com/dashboard/project/kxvyfdfqfezkfrywfexo/auth/url-configuration)에서 Redirect URLs에 http://127.0.0.1:8000/ 가 있는지 확인합니다. 기존 Google 설정과 Site URL은 그대로 둡니다.
+- [ ] [URL Configuration](https://supabase.com/dashboard/project/kxvyfdfqfezkfrywfexo/auth/url-configuration)에서 Redirect URLs에 http://127.0.0.1:8001/ 가 있는지 확인합니다. 기존 Google 설정과 Site URL은 그대로 둡니다.
 - [ ] 기존 회원 연결에는 Allow manual linking이 필요합니다. 이전 Google 설정 때 활성화한 옵션입니다.
 
 네이버 OIDC ID 토큰의 공개 명세에는 이메일과 사진이 없습니다. 회원은 Supabase 사용자 ID로 구분하고 닉네임은 직접 입력합니다. 사진은 앱에서 직접 올릴 수 있습니다. 네이버 비밀번호는 앱에서 받지 않습니다.
 
 ## 3. 연결 확인
 
-설정 저장 후 최대 60초 뒤 [앱](http://127.0.0.1:8000/)을 새로고침합니다. 별도 코드 변경이나 서버 재시작은 필요 없습니다. [제공자 상태](http://127.0.0.1:8000/api/auth/providers)의 custom:naver 값이 true이면 설정 검사에 통과한 것입니다. 실제 로그인 및 토큰 교환은 다음 단계에서 확인합니다.
+설정 저장 후 최대 60초 뒤 [앱](http://127.0.0.1:8001/)을 새로고침합니다. 별도 코드 변경이나 서버 재시작은 필요 없습니다. [제공자 상태](http://127.0.0.1:8001/api/auth/providers)의 custom:naver 값이 true이면 설정 검사에 통과한 것입니다. 실제 로그인 및 토큰 교환은 다음 단계에서 확인합니다.
 
 VS Code 터미널에서 아래 명령으로 설정과 네이버 인증 요청 주소를 확인할 수 있습니다. 사용자 인증 화면을 열거나 비밀값을 출력하지 않습니다.
 

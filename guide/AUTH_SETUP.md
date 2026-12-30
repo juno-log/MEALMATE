@@ -5,7 +5,7 @@
 ## 지금 적용된 설정
 
 - 프로젝트 MEALMATE에 회원 테이블 3개, 접근 정책 및 함수 4개가 생성됐습니다. SQL은 이미 실행했습니다. 기존 DB를 초기화할 필요가 없습니다.
-- 앱 주소는 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)입니다. 이 주소를 [인증 복귀 허용 목록](https://supabase.com/dashboard/project/kxvyfdfqfezkfrywfexo/auth/url-configuration)에 추가했습니다. 기존 기본 Site URL은 그대로입니다. localhost나 다른 포트로 시작하면 인증 링크가 다른 주소로 연결될 수 있습니다.
+- 앱 주소는 [http://127.0.0.1:8001/](http://127.0.0.1:8001/)입니다. 이 주소를 [인증 복귀 허용 목록](https://supabase.com/dashboard/project/kxvyfdfqfezkfrywfexo/auth/url-configuration)에 추가했습니다. 기존 기본 Site URL은 그대로입니다. localhost나 다른 포트로 시작하면 인증 링크가 다른 주소로 연결될 수 있습니다.
 - .env에는 SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, REDIS_URL이 필요합니다. [Redis 연결 확인](REDIS_SETUP.md)을 참고하세요. 클라이언트 시크릿, 서비스 역할 키, DB 비밀번호는 앱의 공개 폴더나 채팅에 넣지 마세요.
 - Supabase Auth가 이메일과 비밀번호를 처리합니다. 앱은 이메일 가입 시 닉네임을 가입 정보에 넣고 첫 로그인에서 프로필을 생성합니다. 닉네임은 이 시점에 확정됩니다. 먼저 등록된 경우 다른 닉네임을 선택하세요. 이메일 중복 여부는 계정 존재를 노출하지 않도록 가입 화면에 직접 표시하지 않습니다.
 - 이메일 인증 후 프로필 완성 화면에서 선택 사항인 사진, 선호·비선호 음식, 출발역을 입력하세요. 사진은 브라우저에서 192px 정사각형 JPEG로 축소한 뒤 본인 프로필에 저장합니다. 선호·비선호 정보는 로그인한 회원의 메뉴 추천과 음식점 정렬에 반영됩니다.
@@ -33,7 +33,7 @@ Supabase 설정은 [Authentication → Sign In / Providers](https://supabase.com
 기존 프로젝트는 로그인 동작을 확인했습니다. [Google 단독 가이드](GOOGLE_SETUP.md)를 참고하세요.
 
 1. [Google Cloud Console](https://console.cloud.google.com/auth/clients)에서 프로젝트를 만들거나 선택하고 Google Auth Platform의 브랜딩과 대상 사용자 설정을 완료합니다. 테스트 모드라면 테스트 계정을 추가합니다.
-2. 클라이언트 만들기 → 웹 애플리케이션을 선택합니다. 승인된 리디렉션 URI에 위 Supabase 콜백 주소를 정확히 등록합니다. 자바스크립트 원본이 필요하면 http://127.0.0.1:8000 을 입력합니다.
+2. 클라이언트 만들기 → 웹 애플리케이션을 선택합니다. 승인된 리디렉션 URI에 위 Supabase 콜백 주소를 정확히 등록합니다. 자바스크립트 원본이 필요하면 http://127.0.0.1:8001 을 입력합니다.
 3. 발급된 Client ID와 Client Secret을 Supabase Google 제공자 설정에만 입력하고 활성화 후 저장합니다.
 4. 앱을 새로고침하면 Supabase 인증 설정에서 Google 활성화 여부를 읽습니다. 로그인 후 프로필을 완성하고 로그아웃까지 확인하세요.
 5. [Google 연동 공식 문서](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)

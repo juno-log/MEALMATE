@@ -2,24 +2,44 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "MEALMATE · FastAPI",
       "type": "debugpy",
       "request": "launch",
+      "name": "backend",
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
       "module": "uvicorn",
-      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
       "args": [
         "app.main:app",
         "--host",
         "127.0.0.1",
         "--port",
-        "8000",
+        "8001",
         "--no-access-log"
       ],
-      "console": "integratedTerminal",
-      "serverReadyAction": {
-        "action": "openExternally",
-        "pattern": "Uvicorn running on (https?://\\S+)"
-      }
+      "console": "integratedTerminal"
+    },
+    {
+      "type": "debugpy",
+      "request": "launch",
+      "name": "frontend",
+      "cwd": "${workspaceFolder}/frontend",
+      "python": "${workspaceFolder}/frontend/.venv/Scripts/python.exe",
+      "module": "streamlit",
+      "args": [
+        "run",
+        "streamlit_app.py"
+      ],
+      "console": "integratedTerminal"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "MEALMATE",
+      "configurations": [
+        "backend",
+        "frontend"
+      ],
+      "stopAll": true
     }
   ]
 }

@@ -11,9 +11,9 @@
 | 설정 | 현재 값 |
 |---|---|
 | 앱 유형 | 웹 애플리케이션 |
-| 승인된 JavaScript 원본 | `http://127.0.0.1:8000` |
+| 승인된 JavaScript 원본 | `http://127.0.0.1:8001` |
 | 승인된 리디렉션 URI | `https://kxvyfdfqfezkfrywfexo.supabase.co/auth/v1/callback` |
-| Supabase 복귀 허용 주소 | `http://127.0.0.1:8000/` |
+| Supabase 복귀 허용 주소 | `http://127.0.0.1:8001/` |
 
 - [ ] [Supabase → Authentication → Sign In / Providers](https://supabase.com/dashboard/project/kxvyfdfqfezkfrywfexo/auth/providers)에서 Google을 선택합니다. 신규 설정일 때만 Client ID와 Client Secret을 직접 입력하고 활성화해 저장합니다. 기존 비밀값이 가려져 있어도 정상 동작하면 그대로 둡니다.
 - [ ] 회원이 기존 계정에 연결·해제하려면 Allow manual linking이 필요합니다. [Supabase Google 가이드](https://supabase.com/docs/guides/auth/social-login/auth-google) · [계정 연결 정책](https://supabase.com/docs/guides/auth/auth-identity-linking)
@@ -30,6 +30,6 @@
 
 ## 3. 점검
 
-[제공자 상태](http://127.0.0.1:8000/api/auth/providers)의 `google` 값이 true인지 확인합니다. 인증 후 기존 닉네임과 리뷰를 확인하고 로그아웃 후 다시 로그인합니다. 사진이 없는 경우 직접 업로드할 수 있습니다. 리디렉션 오류는 콜백 경로와 앱 복귀 주소를 구분하고, 만료 오류는 로그인 시작과 완료에 같은 브라우저를 썼는지 확인합니다.
+[제공자 상태](http://127.0.0.1:8001/api/auth/providers)의 `google` 값이 true인지 확인합니다. 인증 후 기존 닉네임과 리뷰를 확인하고 로그아웃 후 다시 로그인합니다. 사진이 없는 경우 직접 업로드할 수 있습니다. 리디렉션 오류는 콜백 경로와 앱 복귀 주소를 구분하고, 만료 오류는 로그인 시작과 완료에 같은 브라우저를 썼는지 확인합니다.
 
 [인증 가이드](AUTH_SETUP.md) · [네이버](NAVER_SETUP.md) · [문서 목록](../README.md)

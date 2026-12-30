@@ -71,3 +71,8 @@ logs/
 Thumbs.db
 Desktop.ini
 
+
+# Split application local data
+/backend/data/
+/frontend/.streamlit/secrets.toml
+.ruff_cache/
