@@ -4,7 +4,7 @@ from streamlit.testing.v1 import AppTest
 
 @pytest.mark.parametrize(
     "section",
-    ["summary", "users", "menus", "places", "reviews", "logs", "system", "ranking"],
+    ["summary", "users", "menus", "reviews", "logs", "system", "ranking"],
 )
 def test_admin_views(section, monkeypatch):
     from views import admin
@@ -13,7 +13,7 @@ def test_admin_views(section, monkeypatch):
         if path == "admin/me":
             return {"id": "owner", "role": "SUPER_ADMIN"}
         if path == "admin/ranking":
-            return {"settings": {}, "feedback": []}
+            return {"settings": {"weights": {"menu": 60, "category": 40}, "rules": {"국밥": {}}}, "feedback": []}
         if path == "admin/users":
             return [
                 {
@@ -34,7 +34,9 @@ def test_admin_views(section, monkeypatch):
                 }
             ]
         if path == "admin/summary":
-            return {"reviews": 1, "daily": []}
+            return {"reviews": 1, "daily": [{"day":"2026-12-29", "search": 2}], "maps": {
+                "enabled": True, "limits": {key: {"used":8, "limit":10} for key in ("places","routes","static")}
+            }}
         return []
 
     monkeypatch.setattr(admin, "api", fake)
@@ -48,3 +50,10 @@ admin.show()"""
     )
     t = AppTest.from_string(code, default_timeout=15).run()
     assert not t.exception and t.header[0].value == "운영 센터"
+    assert not t.json
+    if section == "ranking":
+        assert not t.text_area
+        t.number_input[0].set_value(0).run()
+        assert t.warning and t.button[-1].disabled
+    if section == "summary":
+        assert any("한도 임박" in item.proto.body for item in t.get("html"))

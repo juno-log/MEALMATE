@@ -1,3 +1,4 @@
+-- 04 · 비공개 운영 테이블과 서버 전용 RPC. 초기 메뉴는 빈 신규 DB에서만 python -m app.seed로 등록한다.
 begin;
 create schema if not exists meal_ops;
 revoke all on schema meal_ops from public,anon,authenticated;
@@ -33,23 +34,24 @@ declare
  label text:=p->>'action';
  dest text:=p->>'target';
  result jsonb;
- n bigint;
 begin
+ -- 현재 앱은 메뉴만 편집한다. 기존의 다른 종류 데이터는 수정하지 않는다.
+ if op in ('catalog','change') and k is distinct from 'menus' then
+   raise exception 'unsupported catalog kind' using errcode='22023';
+ end if;
  case op
  when 'seed' then
    lock table meta in exclusive mode;
    if exists(select from meta) then return 'false'::jsonb; end if;
+   if exists(select from catalog) or coalesce(jsonb_array_length(p->'catalog'),0)=0
+      or exists(select 1 from jsonb_array_elements(p->'catalog') t
+                where t->>'kind' is distinct from 'menus') then
+     raise exception 'expected empty catalog and menu seed' using errcode='22023';
+   end if;
    insert into meta select * from jsonb_populate_recordset(null::meal_ops.meta,p->'meta');
    if not exists(select from meta where key='revision') then raise exception 'revision required'; end if;
    insert into catalog select * from jsonb_populate_recordset(null::meal_ops.catalog,p->'catalog');
-   insert into ranking select * from jsonb_populate_recordset(null::meal_ops.ranking,p->'ranking');
-   insert into history select * from jsonb_populate_recordset(null::meal_ops.history,p->'history');
-   insert into failures select * from jsonb_populate_recordset(null::meal_ops.failures,p->'failures');
-   insert into metrics select * from jsonb_populate_recordset(null::meal_ops.metrics,p->'metrics');
-   insert into flags select * from jsonb_populate_recordset(null::meal_ops.flags,p->'flags');
    perform setval('meal_ops.catalog_id_seq',coalesce(max(id),0)+1,false) from catalog;
-   perform setval('meal_ops.history_id_seq',coalesce(max(id),0)+1,false) from history;
-   perform setval('meal_ops.failures_id_seq',coalesce(max(id),0)+1,false) from failures;
  when 'catalog' then
    select jsonb_agg(content||jsonb_build_object('id',id) order by id) into result from catalog where kind=k;
    return coalesce(result,'[]');
@@ -69,11 +71,9 @@ begin
    delete from failures where id<=(select max(id)-50 from failures);
  when 'count' then
    insert into metrics values((p->>'day')::date,p->>'event',(p->>'amount')::bigint)
-   on conflict(day,event) do update set total=metrics.total+excluded.total
-   where p->>'cap' is null or metrics.total+excluded.total<=(p->>'cap')::bigint
-   returning total into n;
-   return to_jsonb(n is not null);
- when 'change','save_ranking','invalidate','audit' then
+   on conflict(day,event) do update set total=metrics.total+excluded.total;
+   return 'true'::jsonb;
+ when 'change','save_ranking','audit' then
    if op<>'audit' then update meta set value=value+1 where key='revision'; end if;
    if op='change' then
      if item is not null then
@@ -90,12 +90,12 @@ begin
        update catalog set content=d where id=item and kind=k;
        label:='수정';
      end if;
-     if k='menus' and (select count(distinct (content->>'category',content->>'style'))
+     if (select count(distinct (content->>'category',content->>'style'))
        from catalog where kind='menus' and (content->>'active')::boolean)<12 then
        raise sqlstate 'PT409' using message='menu_coverage';
      end if;
      dest:=coalesce(d->>'name',dest);
-     label:=(case k when 'menus' then '메뉴 ' else '맛집 ' end)||label;
+     label:='메뉴 '||label;
    elsif op='save_ranking' then
      insert into ranking values(1,d) on conflict(id) do update set config=excluded.config;
    end if;

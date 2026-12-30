@@ -75,12 +75,11 @@ def test_private_errors_and_limits(env):
 def test_canonical_menu_and_feedback(monkeypatch):
     from app.schemas import Search
     config=ranking.settings()
-    config.use_ai=False
     assert ranking.canonical_dish('갈비 탕',config.rules)=='갈비탕'
     assert ranking.canonical_dish('중화요리',config.rules)=='중화요리'
     votes={'yes':0,'no':0,'good':4,'bad':0}
     stats={'2':{'menus':{'갈비탕':votes}}}
     monkeypatch.setattr(ranking,'review_stats',lambda ids:stats)
     rows=[dict(id=i,name='갈비집',category='한식',meters=30,minutes=None) for i in ['1','2']]
-    result,_=ranking.rank(Search(dish='갈비탕',origin='서울역'),rows,config,{})
+    result=ranking.rank(Search(dish='갈비탕',origin='서울역'),rows,config,{})
     assert result[0]['id']=='2' and not result[0]['confirmed']

@@ -117,3 +117,24 @@ def test_only_owner_can_transfer(env,monkeypatch):
     c,_=setup(env,monkeypatch,'ADMIN')
     r=c.post('/api/admin/users/'+uid+'/transfer',json=dict(email='a@b',confirm='위임'))
     assert r.status_code==403
+
+
+def test_map_usage_is_read_only(env, monkeypatch):
+    from app import google_maps_client as maps
+
+    client, db = setup(env, monkeypatch, "ADMIN")
+    monkeypatch.setattr(a, "users", lambda: [])
+    monkeypatch.setenv("GOOGLE_MAPS_STATIC_LIMIT", "10")
+    key = "meal:google:v1:static"
+    now = db.time()[0]
+    db.zadd(key, {"expired": now - maps.WINDOW, "recent": now})
+    for path in ("summary", "system"):
+        info = client.get("/api/admin/" + path).json()["maps"]
+        assert info["limits"]["static"] == {"used": 1, "limit": 10}
+    assert db.zcard(key) == 2
+
+
+def test_manager_summary_has_no_map_usage(env, monkeypatch):
+    client, _ = setup(env, monkeypatch, "MANAGER")
+    assert "maps" not in client.get("/api/admin/summary").json()
+    assert client.get("/api/admin/system").status_code == 403

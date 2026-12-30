@@ -303,6 +303,11 @@ def withdraw(request: Request, response: Response, data: Session):
 
     if is_admin(data) and data["user"]["id"] == owner_id():
         raise HTTPException(409, "최고 관리자 이관 후 탈퇴하세요.")
+    from .me import profile
+    from ..services import storage
+
+    old = (profile(data) or {}).get("avatar", "")
     rpc("delete_self", {}, data["access"])
+    storage.discard(old, data["user"]["id"])
     s.end(request, response, data, everyone=True, deleted=True)
     return {"ok": True}

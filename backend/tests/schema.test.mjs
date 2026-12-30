@@ -16,14 +16,28 @@ insert into auth.sessions values ('${a}','${a}',now());
 `)
 await db.exec(schema)
 await db.exec(schema)
+const images=readFileSync('../sql/images.sql','utf8')
+const admin=readFileSync('../sql/admin.sql','utf8')
+for (const sql of [images,admin]) {
+  await db.exec(sql)
+  await db.exec(sql)
+}
+
 const ranking=readFileSync('../sql/ranking.sql','utf8')
 await db.exec(ranking)
 await db.exec(ranking)
 const query=async s=>(await db.query(s)).rows
 await db.exec(`set role authenticated;set test.uid='${a}';
 insert into meal_profiles(nickname) values('테스터');
-insert into meal_reviews(place,rating,body,published) values ('식당',5,'좋아요',true),('식당',4,'개인',false);`)
-await db.exec("insert into meal_reviews(place,rating,body,suggested_menu,ordered_menu,menu_available,recommendation_helpful) values ('kakao:123|식당',4,'테스트','갈비탕','왕갈비탕',true,true)")
+reset role;
+insert into meal_reviews(place,rating,body,published) values ('식당',5,'좋아요',true),('식당',4,'개인',false);
+set role authenticated;`)
+await assert.rejects(query("insert into meal_reviews(place,rating,body) values ('식당',4,'신규')"), {code:'42501'})
+await db.exec("update meal_reviews set body='이전 리뷰 수정' where place='식당' and not published")
+assert.equal((await query("select * from meal_reviews where body='이전 리뷰 수정'")).length,1)
+await db.exec(`update meal_profiles set avatar='${a}/${'a'.repeat(32)}.webp'`)
+await assert.rejects(query(`update meal_profiles set avatar='${b}/${'a'.repeat(32)}.webp'`))
+await db.exec("insert into meal_reviews(place,rating,body,suggested_menu,ordered_menu,menu_available,recommendation_helpful) values ('google:gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',4,'테스트','갈비탕','왕갈비탕',true,true)")
 await db.exec("update meal_reviews set menu_available=false where suggested_menu='갈비탕'")
 assert.equal((await query("select menu_available from meal_reviews where suggested_menu='갈비탕'"))[0].menu_available,false)
 await assert.rejects(query("update meal_reviews set suggested_menu='짬뽕'"))
@@ -51,6 +65,8 @@ add email_confirmed_at timestamptz default now(), add encrypted_password text de
 insert into auth.users(id,email) values ('${a}','new@example.invalid');
 update auth.users set email='old@example.invalid' where id='${b}'`)
 await db.exec(ownership)
+await db.exec(ownership)
+await assert.rejects(query(`select meal_operations('catalog', '{"kind":"places"}')`), {code:'22023'})
 await db.exec(`insert into meal_admins values ('${a}');set role authenticated`)
 await assert.rejects(query('select meal_ownership()'))
 await db.exec('reset role')

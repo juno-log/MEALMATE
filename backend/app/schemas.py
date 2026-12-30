@@ -61,9 +61,7 @@ class Profile(Payload):
     likes: str = Field("", max_length=100)
     dislikes: str = Field("", max_length=100)
     station: str = Field("", max_length=50)
-    avatar: str = Field(
-        "", max_length=99999, pattern=r"^(data:image/jpeg;base64,[A-Za-z0-9+/=]+)?$"
-    )
+    avatar: str = Field("", pattern=r"^(?:[0-9a-f-]{36}/[0-9a-f]{32}\.webp)?$")
 
 
 class Review(Payload):
@@ -77,7 +75,7 @@ class Review(Payload):
 
 class NewReview(Review):
     suggested_menu: str | None = Field(None, min_length=1, max_length=36, pattern=r"\S")
-    place: str = Field(min_length=1, max_length=80)
+    place: str = Field(pattern=r"^google:g[0-9a-f]{64}$")
 
 
 class Choice(BaseModel):
@@ -108,7 +106,6 @@ class Search(BaseModel):
     point: Point | None = None
     radius: Literal[500, 1000, 2000, 3000, 5000, 10000] = 2000
     include_map: bool = False
-    local_only: bool = False
     sort: Literal["accuracy", "distance", "time", "rating", "count", "verified"] = (
         "accuracy"
     )
@@ -156,36 +153,20 @@ Name = Annotated[
         pattern=r"^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ·()_-]+$",
     ),
 ]
-Minutes = Annotated[int, Field(ge=1, le=300)]
-Rating = Annotated[float, Field(ge=0, le=5)]
-Count = Annotated[int, Field(ge=0, le=10000000)]
 
 
-class Item(BaseModel):
+
+class Dish(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Name
     active: bool
-
-
-class Dish(Item):
-    image: str = Field(
-        default="",
-        max_length=200000,
-        pattern=r"^(?:data:image/jpeg;base64,/9j/[a-zA-Z0-9+/]+=*|)$",
-    )
+    image: str = Field("", max_length=512, pattern=r"^(?:https://[a-zA-Z0-9.-]+/storage/v1/object/public/meal-menus/[0-9a-f]{32}\.webp)?$")
     category: Literal["한식", "중식", "일식", "양식", "아시안", "분식"]
     style: Literal["가볍게", "든든하게"]
     tags: list[Literal["국물", "매콤", "시원"]] = Field(max_length=3)
 
 
-class Place(Item):
-    walk: Minutes
-    bus: Minutes
-    rail: Minutes
-    naver: Rating
-    google: Rating
-    naver_count: Count
-    google_count: Count
-
-
-Kind = Literal["menus", "places"]
+class Decision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    search_id: str = Field(pattern=r"^[A-Za-z0-9_-]{32}$")
+    place: str = Field(pattern=r"^google:g[a-f0-9]{64}$")

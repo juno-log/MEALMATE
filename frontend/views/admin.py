@@ -1,4 +1,4 @@
-import json
+from . import dashboard
 import streamlit as st
 from common import S, api, go, photo
 from .meals import CATEGORIES
@@ -8,7 +8,6 @@ PAGES = {
     "summary": "운영 현황",
     "users": "회원 관리",
     "menus": "추천 메뉴",
-    "places": "예시 맛집",
     "reviews": "공개 리뷰",
     "system": "시스템",
     "logs": "작업 기록",
@@ -18,50 +17,39 @@ PAGES = {
 
 def save(path, method="POST", body=None, params=None):
     api("admin/" + path, method, body, params)
+    if path == "catalog/menus":
+        S.menu_upload_version = S.get("menu_upload_version", 0) + 1
     go("admin", flash="처리했습니다.")
 
 
-def catalog(kind, rows):
-    menu = kind == "menus"
+def catalog(rows):
     items = {r["id"]: r for r in rows}
-    st.dataframe(
-        [{k: v for k, v in r.items() if k != "image"} for r in rows], hide_index=True
-    )
+    dashboard.cards([("전체", len(rows), "등록 항목"), ("활성", sum(bool(row.get("active")) for row in rows), "사용 중"),
+                     ("비활성", sum(not row.get("active") for row in rows), "노출 중지")])
+    dashboard.table([{k: v for k, v in r.items() if k != "image"} for r in rows])
     key = st.selectbox(
         "수정할 항목",
         [None, *items],
         format_func=lambda i: "새 항목" if i is None else items[i]["name"],
     )
     row = items.get(key, {})
-    path = "catalog/" + kind
+    path = "catalog/menus"
 
     def choice(label, k, opts):
         return st.selectbox(label, opts, index=opts.index(row.get(k, opts[0])))
 
-    with st.form(kind + str(key)):
+    with st.form("menus" + str(key)):
         body = dict(
             name=st.text_input("이름", row.get("name", ""), max_chars=36),
             active=st.checkbox("활성", row.get("active", True)),
+            category=choice("분류", "category", CATEGORIES[1:]),
+            style=choice("스타일", "style", ["가볍게", "든든하게"]),
+            tags=st.multiselect(
+                "특징", ["국물", "매콤", "시원"], default=row.get("tags", [])
+            ),
+            image=photo("메뉴 사진", row.get("image", ""), menu=True,
+                        identity=(key, S.get("menu_upload_version", 0))),
         )
-        if menu:
-            body.update(
-                category=choice("분류", "category", CATEGORIES[1:]),
-                style=choice("스타일", "style", ["가볍게", "든든하게"]),
-                tags=st.multiselect(
-                    "특징", ["국물", "매콤", "시원"], default=row.get("tags", [])
-                ),
-                image=photo("메뉴 사진", row.get("image", ""), 400),
-            )
-        else:
-            for k, label in [("walk", "도보"), ("bus", "버스"), ("rail", "지하철")]:
-                body[k] = st.number_input(label + " (분)", 1, 300, int(row.get(k, 10)))
-            for k in ["naver", "google"]:
-                body[k] = st.number_input(
-                    k + " 평점", 0.0, 5.0, float(row.get(k, 0)), 0.1
-                )
-                body[k + "_count"] = st.number_input(
-                    k + " 평가 수", 0, 10000000, int(row.get(k + "_count", 0))
-                )
         if st.form_submit_button("저장", type="primary"):
             save(path, "PUT", body, {"item_id": key} if key else None)
     if key and st.checkbox("선택 항목 삭제 확인") and st.button("삭제"):
@@ -74,7 +62,9 @@ def users(rows, who):
     if not items:
         st.info("검색 결과 없음")
         return
-    st.dataframe(list(items.values()), hide_index=True)
+    dashboard.cards([("검색 결과", len(items), "회원"), ("인증 완료", sum(bool(r.get("verified")) for r in items.values()), "이메일 인증"),
+                     ("이용 정지", sum(bool(r.get("blocked")) for r in items.values()), "회원")])
+    dashboard.table(list(items.values()))
     uid = st.selectbox(
         "대상 회원",
         list(items),
@@ -117,6 +107,52 @@ def users(rows, who):
                 go("account")
 
 
+def ranking(data):
+    settings = data.get("settings") or {}
+    if not settings.get("weights"):
+        st.info("추천 설정이 아직 없습니다.")
+        return
+    labels = {"menu":"메뉴 일치", "category":"음식 분류",
+              "travel":"이동 거리·시간", "reviews":"리뷰", "taste":"회원 취향"}
+    st.subheader("추천 점수 배분")
+    st.caption("전체 점수는 100점이며 메뉴 일치에 1점 이상 배정해야 합니다.")
+    weights = {}
+    cols = st.columns(3)
+    for i, (k, v) in enumerate(settings["weights"].items()):
+        weights[k] = cols[i % 3].number_input(labels.get(k, k), 0, 100, v, key="weight_" + k)
+    total = sum(weights.values())
+    st.progress(min(total, 100), text=f"배정한 점수  {total} / 100점")
+    valid = total == 100 and weights.get("menu", 0) > 0
+    if not valid:
+        st.warning("합계와 메뉴 일치 점수를 확인하세요.")
+    rules = dict(settings.get("rules", {}))
+    st.subheader("메뉴별 검색 규칙")
+    st.caption("여러 값은 쉼표로 구분하세요. 다른 메뉴로 이동하기 전에 변경 사항을 저장하세요.")
+    choice = st.selectbox("편집할 메뉴", [*sorted(rules), None], format_func=lambda x: x or "새 규칙 추가")
+    name = choice or st.text_input("새 메뉴 이름", max_chars=36).strip()
+    rule = rules.get(choice, {})
+    remove = bool(choice) and st.checkbox("선택한 메뉴의 검색 규칙 초기화", key=f"reset_{choice}")
+    if remove:
+        rules.pop(choice)
+    elif name:
+        if not choice and name in rules:
+            st.warning("이미 등록된 메뉴입니다. 목록에서 선택하세요.")
+            valid = False
+        fields = {}
+        for k, title in [("aliases","다른 메뉴 이름"), ("categories","관련 업종"),
+                         ("exclude","제외할 단어"), ("verified","판매 확인 매장 ID"), ("blocked","제외 매장 ID")]:
+            text = st.text_input(title, ", ".join(rule.get(k, [])), key=f"rule_{choice}_{k}")
+            fields[k] = list(dict.fromkeys(t.strip() for t in text.split(",") if t.strip()))
+        if set(fields["verified"]) & set(fields["blocked"]):
+            st.error("같은 매장을 판매 확인과 제외 양쪽에 등록할 수 없습니다.")
+            valid = False
+        rules[name] = fields
+    if st.button("추천 설정 저장", type="primary", disabled=not valid):
+        save("ranking", "PUT", dict(weights=weights, rules=rules))
+    st.subheader("회원 피드백")
+    dashboard.table(data.get("feedback"), "아직 등록된 메뉴 피드백이 없습니다.")
+
+
 def show():
     if not S.user:
         go("account")
@@ -124,35 +160,25 @@ def show():
     options = [
         k
         for k in PAGES
-        if who["role"] != "MANAGER" or k in ("summary", "menus", "places", "reviews")
+        if who["role"] != "MANAGER" or k in ("summary", "menus", "reviews")
     ]
-    st.header("운영 센터")
+    dashboard.header(who["role"])
     key = st.radio(
         "화면",
         options,
         index=options.index(S.section) if S.section in options else 0,
         format_func=PAGES.get,
         horizontal=True,
+        key="adminnav",
     )
     S.section = key
-    data = api("admin/" + ("catalog/" if key in ("menus", "places") else "") + key)
-    if key in ("menus", "places"):
-        catalog(key, data)
+    data = api("admin/catalog/menus" if key == "menus" else "admin/" + key)
+    if key == "menus":
+        catalog(data)
     elif key == "users":
         users(data, who)
     elif key == "summary":
-        with st.container(horizontal=True):
-            for k, label in [
-                ("users", "회원"),
-                ("reviews", "공개 리뷰"),
-                ("reports", "신고"),
-                ("menus", "메뉴"),
-                ("places", "예시 맛집"),
-            ]:
-                if k in data:
-                    st.metric(label, data[k])
-        st.dataframe(data.get("daily", []))
-        st.json({k: v for k, v in data.items() if k != "daily"})
+        dashboard.summary(data)
     elif key == "reviews":
         only = st.checkbox("신고 접수만")
         for row in data:
@@ -161,7 +187,8 @@ def show():
             rid = row["id"]
             with st.expander(row["nickname"] + " / " + review_label(row)):
                 st.text(row["body"])
-                st.text(str(row["reports"]))
+                if row["reports"]:
+                    st.warning("신고 사유 · " + str(row["reports"]))
                 action = st.selectbox(
                     "처리",
                     ["resolve", "hide", "delete"],
@@ -177,23 +204,9 @@ def show():
                 ):
                     save("reviews/" + rid + "/" + action)
     elif key == "system":
-        st.json(data)
-        if st.button("예시 맛집 캐시 초기화"):
-            save("cache/clear")
+        dashboard.system(data)
     elif key == "logs":
-        st.dataframe(data, hide_index=True)
+        st.subheader("관리자 작업 기록")
+        dashboard.table(data)
     elif key == "ranking":
-        st.dataframe(data["feedback"], hide_index=True)
-        st.caption(
-            "가중치 합계는 100입니다. verified와 blocked에는 매장 식별자를 입력하세요."
-        )
-        value = st.text_area(
-            "가중치와 메뉴별 규칙",
-            json.dumps(data["settings"], ensure_ascii=False, indent=2),
-            height=440,
-        )
-        if st.button("추천 설정 저장"):
-            try:
-                save("ranking", "PUT", json.loads(value))
-            except ValueError:
-                st.error("JSON 형식을 확인하세요.")
+        ranking(data)

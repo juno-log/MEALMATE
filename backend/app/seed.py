@@ -1,5 +1,5 @@
 """Initialize a fresh operations schema once with the bundled catalog."""
-from .menu import MENU, TAGS, PLACES
+from .menu import MENU, TAGS
 
 
 def defaults():
@@ -12,9 +12,6 @@ def defaults():
         for i, name in enumerate(dishes):
             add('menus', name=name, category=category, style='든든하게' if i<3 else '가볍게',
                 tags=[t for t,names in TAGS.items() if name in names.split()])
-    for name,walk,bus,rail,n,g in PLACES:
-        add('places', name=name, walk=walk, bus=bus, rail=rail,
-            naver=n[0], naver_count=n[1], google=g[0], google_count=g[1])
     return dict(meta=[dict(key='revision',value=1)], catalog=rows)
 
 

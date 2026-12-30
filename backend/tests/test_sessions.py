@@ -133,7 +133,10 @@ def test_refresh_expiration_and_rls(env):
     assert calls[-2].url.params['grant_type']=='refresh_token'
     assert calls[-1].url.params['owner_id']=='eq.'+uid
     assert calls[-1].headers['authorization']=='Bearer hidden_access'
-    assert c.post('/api/reviews',json={'owner_id':'other','body':'abc','place':'test','rating':3}).status_code==422
+    review = dict(body="abc", rating=3, place="google:g" + "a" * 64)
+    assert c.post("/api/reviews", json=dict(review, owner_id="other")).status_code == 422
+    assert c.post("/api/reviews", json=dict(review, place="123")).status_code == 422
+    assert c.post("/api/reviews", json=review).is_success
     data['deadline']=int(time.time())-1
     db.set(k,json.dumps(data),ex=5)
     assert c.get('/api/reviews').status_code==401

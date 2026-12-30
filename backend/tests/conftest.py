@@ -26,7 +26,6 @@ def postgres():
 def isolated_catalog(monkeypatch, postgres):
     store = fakeredis.FakeRedis(decode_responses=True)
     monkeypatch.setattr(main.sessions, 'store', store)
-    monkeypatch.setattr(main, 'cache', store)
     lock = Lock()
 
     def rpc(op, **payload):

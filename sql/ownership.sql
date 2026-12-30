@@ -1,3 +1,4 @@
+-- 05 · operations.sql 적용 후 최초 관리자 한 명을 등록하고 실행한다. 기존 소유자는 유지한다.
 begin;
 create table if not exists meal_ops.ownership (
   singleton boolean primary key default true check(singleton),
@@ -13,7 +14,13 @@ begin
     if (select count(*) from public.meal_admins) <> 1 then
       raise exception 'Select the initial owner explicitly';
     end if;
-    insert into meal_ops.ownership(user_id) select user_id from public.meal_admins;
+    insert into meal_ops.ownership(user_id)
+      select a.user_id from public.meal_admins a join auth.users u on u.id=a.user_id
+      where u.email_confirmed_at is not null and u.deleted_at is null
+        and (u.banned_until is null or u.banned_until <= now());
+    if not found then
+      raise exception 'Initial owner must be an active email-confirmed admin';
+    end if;
   end if;
 end $$;
 

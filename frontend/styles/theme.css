@@ -1,0 +1,73 @@
+body,.stApp,button,input,textarea{font-family:Pretendard,"Malgun Gothic",sans-serif}
+.stApp{background:linear-gradient(165deg,#fff7ea,#fffaf4 58%,#fcf4e9);color:#173638}
+.stMainBlockContainer{max-width:1220px;padding:3.6rem 2.5rem 6rem}
+[data-testid=stHeader]{background:transparent;pointer-events:none}
+[data-testid=stHeader] button{pointer-events:auto}
+.st-key-brand_home button{padding:0;min-height:44px;background:transparent;border:0}
+.st-key-brand_home button p{font-size:25px;font-weight:900;letter-spacing:-1px;color:#00796b;background:linear-gradient(90deg,#00796b 49%,#d25314 49%);background-clip:text;-webkit-text-fill-color:transparent}
+.st-key-brand_home button:hover{opacity:.82}
+.st-key-brand_home button:focus-visible{outline:2px solid #00796b;outline-offset:3px}
+.brand_tagline{font-size:14px;color:#556d68}
+h1,h2,h3{letter-spacing:-.055em;word-break:keep-all;color:#173638}
+.stApp h1{font-size:clamp(1.65rem,3vw,2.18rem);line-height:1.28}
+.stApp h2{font-size:1.56rem}
+.stApp h3{font-size:1.27rem}
+.stButton button,.stLinkButton a,.stFormSubmitButton button{min-height:48px;border-radius:14px;white-space:normal;font-weight:650}
+.stButton button p,.stFormSubmitButton button p{font-weight:650}
+[data-testid=stBaseButton-primary], [data-testid=stBaseButton-primaryFormSubmit]{background:#c84b0c;color:#fff}
+[data-testid=stBaseButton-primary]:hover{background:#ad4008}
+[data-testid=stImage] img{border-radius:18px}
+.st-key-dish_picture [data-testid=stImage] img{width:100%;max-height:320px;object-fit:cover}
+[data-testid=stVerticalBlockBorderWrapper], [data-testid=stVerticalBlock][style*="1px solid"]{background:white;border-radius:18px;border-color:#e9ded1!important}
+.st-key-preferences,.st-key-sign_in,.st-key-done,.st-key-search_start,.st-key-dish_card{background:white;border-radius:22px;padding:clamp(16px,2.4vw,34px);box-shadow:0 10px 38px #5836130a}
+.st-key-sign_in,.st-key-done,.st-key-search_start{max-width:570px;margin:auto}
+.st-key-tabs{background:#fff;border:1px solid #ede3d7;border-radius:18px;padding:6px;margin-bottom:12px}
+.st-key-tabs button{border:none;color:#12665c;background:transparent}
+.st-key-tabs [data-testid=stBaseButton-primary]{background:#e1f3ea;color:#00665a}
+.st-key-tabs button:hover{background:#f1f7f4;color:#00665a}
+[class*=st-key-candidate_] [data-testid=stBaseButton-primary]{background:#00796b;color:white;border-color:#00796b}
+[class*=st-key-candidate_] [data-testid=stVerticalBlock]{gap:.32rem}
+[data-testid=stForm]{background:#fff;border:1px solid #e8ded2;border-radius:16px}
+@media(max-width:900px){
+.stMainBlockContainer{padding:2.8rem 1rem 7rem}
+[data-testid=stHorizontalBlock]{flex-wrap:wrap;gap:.7rem}
+[data-testid=stColumn]{flex:1 1 100%!important;min-width:0!important}
+.st-key-tabs{position:fixed;bottom:0;left:0;right:0;padding:.45rem .75rem calc(.45rem + env(safe-area-inset-bottom));background:#fff;z-index:999;margin:0;border-radius:18px 18px 0 0;box-shadow:0 -6px 18px #1736380a}
+.st-key-tabs [data-testid=stHorizontalBlock]{flex-wrap:nowrap;gap:4px}
+.st-key-tabs [data-testid=stColumn]{flex:1 1 0!important}
+.st-key-tabs button{padding:.25rem;font-size:.85rem}
+.st-key-compare_list [data-testid=stHorizontalBlock]>[data-testid=stColumn]:not(:nth-child(2)),
+.st-key-compare_detail [data-testid=stHorizontalBlock]>[data-testid=stColumn]:not(:nth-child(3)){display:none}
+.st-key-hero img{max-height:195px;object-fit:cover;object-position:center 47%}
+.st-key-hero [data-testid=stImage]{width:100%}
+.st-key-preferences,.st-key-sign_in,.st-key-done,.st-key-search_start,.st-key-dish_card{padding:14px}
+.stApp h1{font-size:1.48rem}
+}
+
+[data-testid=stToolbar], [data-testid=stHeader]{display:none}
+.stMainBlockContainer{padding-top:1.5rem}
+.st-key-conditions_card,.st-key-detail_card,[class*=st-key-candidate_]{background:#fff;border-radius:18px;box-shadow:0 6px 16px #58361308}
+[class*=st-key-candidate_]{gap:6px!important;padding:12px!important}
+.quick{font-size:13px;line-height:1.65;color:#526d67;padding:0 4px}
+.quick strong{font-size:15px;color:#173638}
+.st-key-detail_card{gap:12px!important}
+.st-key-conditions_card [data-testid=stCaptionContainer] p,.st-key-detail_card [data-testid=stCaptionContainer] p,.st-key-preferences [data-testid=stCaptionContainer] p{color:#526d67}
+@media(min-width:901px){
+.st-key-change_conditions,.st-key-back_list{display:none}
+}
+@media(max-width:900px){
+.stMainBlockContainer{padding-top:12px}
+.st-key-hero img{object-position:center 31%}
+.st-key-preferences{gap:10px!important}
+.st-key-preferences h1{padding:0}
+.st-key-preferences [data-testid=stCaptionContainer] p{font-size:13px}
+.st-key-compare_list [data-testid=stVerticalBlock]{gap:10px}
+.st-key-compare_list h3{padding:0}
+.st-key-compare_list .st-key-change_conditions button{min-height:40px}
+}
+
+@media(max-width:900px){
+.st-key-compare_list [data-testid=stVerticalBlock]{gap:7px}
+.st-key-compare_list [class*=st-key-candidate_]{padding:9px!important}
+.st-key-preferences h1,.st-key-compare_list h3{padding-bottom:6px}
+}

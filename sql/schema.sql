@@ -1,3 +1,4 @@
+-- 01 · 신규 설치 기본 스키마. 실행 순서와 기존 설치 변경은 guide/SUPABASE_SETUP.md 참조.
 -- Supabase SQL Editor에서 프로젝트 소유자로 실행. 기존 비공개 리뷰는 공개하지 않습니다.
 begin;
 create table if not exists public.meal_profiles (
@@ -6,8 +7,10 @@ create table if not exists public.meal_profiles (
   likes text not null default '' check(length(likes)<=100),
   dislikes text not null default '' check(length(dislikes)<=100),
   station text not null default '' check(length(station)<=50),
-  avatar text not null default '' check(avatar='' or
-    (length(avatar)<100000 and avatar ~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')),
+  -- 기존 JPEG는 읽을 수 있도록 유지한다. 새 파일의 소유자 폴더는 프로필 UUID와 같아야 한다.
+  avatar text not null default '' constraint meal_profiles_avatar_check check(avatar='' or
+    (length(avatar)<100000 and avatar ~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$') or
+    avatar ~ ('^' || id::text || '/[0-9a-f]{32}[.]webp$')),
   created_at timestamptz not null default now()
 );
 create unique index if not exists meal_nickname on public.meal_profiles(lower(nickname));
@@ -44,6 +47,7 @@ grant execute on function public.meal_name_free(text) to anon,authenticated;
 create table if not exists public.meal_reviews (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  -- 이력 보존을 위해 기존 값은 유지한다. 신규 등록 정책은 ranking.sql에서 설정한다.
   place text not null check (length(place) between 1 and 80),
   rating smallint not null check (rating between 1 and 5),
   body text not null check (length(trim(body)) between 1 and 500),

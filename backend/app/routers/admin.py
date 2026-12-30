@@ -14,6 +14,8 @@ from fastapi.responses import RedirectResponse, HTMLResponse
 
 from .. import sessions as s
 from .. import operations as ops
+from ..services import storage
+from .. import google_maps_client
 
 reads = ThreadPoolExecutor(max_workers=8, thread_name_prefix="admin-read")
 router = APIRouter(tags=["운영"])
@@ -22,13 +24,12 @@ SECRET = os.getenv("SUPABASE_SECRET_KEY", "").strip()
 AUTH = "/auth/v1/admin/users"
 TABLE = "/rest/v1/"
 from ..deps import Session, Staff, get_staff as actor
-from ..schemas import Transfer, Command, Dish, Place, Kind
+from ..schemas import Transfer, Command, Dish
 
 ROLES = {"USER": 0, "MANAGER": 1, "ADMIN": 2, "SUPER_ADMIN": 3}
-CACHE = s.PREFIX + "places:"
 from .. import ranking
 
-PAGES = {"ranking", "users", "reviews", "menus", "places", "system", "logs"}
+PAGES = {"ranking", "users", "reviews", "menus", "system", "logs"}
 
 
 def service(method, path, params=None, body=None, prefer=None):
@@ -216,18 +217,17 @@ def summary(who: Staff):
     totals = reads.submit(ops.totals)
     flags = reads.submit(ops.flags)
     menus = reads.submit(ops.catalog, "menus")
-    places = reads.submit(ops.catalog, "places")
     rows = public_reviews("id")
     result, reported = totals.result(), flags.result()
     result.update(
         reviews=len(rows),
         reports=sum(r["id"] in reported for r in rows),
         menus=sum(m["active"] for m in menus.result()),
-        places=sum(m["active"] for m in places.result()),
     )
     if accounts_request is not None:
         accounts = accounts_request.result()
         result.update(
+            maps=google_maps_client.usage(),
             users=len(accounts),
             joined=sum(
                 datetime.fromisoformat(u["created_at"].replace("Z", "+00:00"))
@@ -435,21 +435,32 @@ def moderate(rid: UUID, action: Literal["hide", "delete", "resolve"], who: Staff
     return {"ok": True}
 
 
-@router.get("/api/admin/catalog/{kind}")
-def catalog(kind: Kind, who: Staff):
-    return ops.catalog(kind)
+@router.get("/api/admin/catalog/menus")
+def catalog(who: Staff):
+    return ops.catalog("menus")
 
 
-@router.put("/api/admin/catalog/{kind}")
-def save(kind: Kind, item: Dish | Place, who: Staff, item_id: int | None = None):
-    if (kind == "menus") != isinstance(item, Dish):
-        raise HTTPException(422, "유형이 맞지 않습니다.")
-    return ops.change(who["id"], kind, item_id, item.model_dump())
+@router.put("/api/admin/catalog/menus")
+def save(item: Dish, who: Staff, item_id: int | None = None):
+    return persist_menu(who, item_id, item)
 
 
-@router.delete("/api/admin/catalog/{kind}/{item_id}")
-def remove(kind: Kind, item_id: int, who: Staff):
-    return ops.change(who["id"], kind, item_id)
+def persist_menu(who, item_id, item, raw=None):
+    old = ""
+    if item_id is not None:
+        rows = ops.rpc("catalog", kind="menus")
+        old = next((row.get("image", "") for row in rows if row["id"] == item_id), "")
+
+    def save(ref):
+        body = dict(item.model_dump(), image=ref) if item else None
+        return ops.change(who["id"], "menus", item_id, body)
+
+    return storage.replace(old, item.image if item else "", raw, save)
+
+
+@router.delete("/api/admin/catalog/menus/{item_id}")
+def remove(item_id: int, who: Staff):
+    return persist_menu(who, item_id, None)
 
 
 @router.get("/api/admin/logs")
@@ -466,7 +477,6 @@ def system(who: Staff):
 
     local = reads.submit(ai.local_ready)
     failures = reads.submit(ops.failures)
-    revision = reads.submit(ops.revision)
     totals = reads.submit(ops.totals)
     try:
         service("GET", TABLE + "meal_admins", {"select": "user_id", "limit": 1})
@@ -483,18 +493,11 @@ def system(who: Staff):
     return dict(
         redis=bool(s.redis_db().ping()),
         supabase=available,
+        maps=google_maps_client.usage(),
         failures=failures.result(),
         ai=status,
-        revision=revision.result(),
         **totals.result(),
     )
-
-
-@router.post("/api/admin/cache/clear")
-def clear_cache(who: Staff):
-    require(who)
-    ops.invalidate(who["id"])
-    return {"ok": True}
 
 
 @router.get("/api/admin/ranking")
@@ -503,7 +506,7 @@ def ranking_settings(who: Staff):
     feedback = []
     for pid, group in ranking.review_stats().items():
         for dish, votes in group["menus"].items():
-            feedback.append(dict(pid=pid, name=group["name"], dish=dish, **votes))
+            feedback.append(dict(pid=pid, dish=dish, **votes))
     return dict(settings=ranking.settings(), feedback=feedback)
 
 

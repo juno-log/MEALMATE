@@ -50,7 +50,7 @@ def restaurants(q: Search, request: Request, user):
                 strong += 1
         if strong >= 10:
             break
-    rows, source = ranking.rank(
+    rows = ranking.rank(
         q, list(items.values()), config, profile.result() if profile else {}
     )
     ops.count("search")
@@ -92,7 +92,6 @@ def restaurants(q: Search, request: Request, user):
     return dict(
         **({"origin_point": origin.model_dump()} if q.include_map else {}),
         places=rows,
-        analysis=source,
         source="Google Maps",
         origin=label,
         note=note,

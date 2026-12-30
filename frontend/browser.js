@@ -3,7 +3,8 @@ export default function({parentElement: root, data, setTriggerValue}) {
   if(root.querySelector("form")) return
   const {api, ui, mode}=data
   const style=document.createElement('style')
-  style.textContent='form{display:grid;gap:12px;font:16px system-ui;color:#372820}input,button{font:inherit;padding:12px;border-radius:12px;border:1px solid #dfccbc;min-width:0}button{background:white;color:#372820;cursor:pointer;min-height:46px}button:first-of-type{background:#bf4921;color:white}output{white-space:pre-line}'
+  style.textContent='form{display:grid;gap:12px;font:16px Pretendard,system-ui;color:#173638}input,button{font:inherit;padding:12px;border-radius:12px;border:1px solid #dfccbc;min-width:0}button{background:white;color:#173638;cursor:pointer;min-height:48px}button:first-of-type{background:#c84b0c;color:white}output{white-space:pre-line}'
+  if(mode==='gps')style.textContent+='button:first-of-type{color:#00665a;background:#e1f3ea;border-color:#b5d9ca}'
   const form=document.createElement("form")
   root.append(style,form)
   function input(name,type,placeholder,max){

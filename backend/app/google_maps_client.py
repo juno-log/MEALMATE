@@ -29,6 +29,27 @@ return 1
 """
 
 
+def limit_for(kind):
+    configured = int(os.getenv("GOOGLE_MAPS_" + kind.upper() + "_LIMIT", CAPS[kind]))
+    return max(0, min(CAPS[kind], configured))
+
+
+def usage():
+    """Read the same rolling window as reserve without consuming quota."""
+    enabled = bool(KEY) and os.getenv("GOOGLE_MAPS_FREE_CONFIRMED", "").lower() == "true"
+    try:
+        db = redis_db()
+        cutoff = int(db.time()[0]) - WINDOW
+        pipe = db.pipeline(transaction=False)
+        for kind in CAPS:
+            pipe.zcount("meal:google:v1:" + kind, f"({cutoff}", "+inf")
+        limits = {kind: {"used": count, "limit": limit_for(kind)}
+                  for kind, count in zip(CAPS, pipe.execute(), strict=True)}
+    except (RedisError, ValueError, HTTPException):
+        limits = None
+    return {"enabled": enabled, "limits": limits}
+
+
 def reserve(kind):
     import secrets
 
@@ -37,10 +58,7 @@ def reserve(kind):
             503, "Google Maps 키와 무료 사용량을 확인한 뒤 검색을 활성화하세요."
         )
     try:
-        limit = min(
-            CAPS[kind],
-            int(os.getenv("GOOGLE_MAPS_" + kind.upper() + "_LIMIT", CAPS[kind])),
-        )
+        limit = limit_for(kind)
         ok = redis_db().eval(
             RESERVE, 1, "meal:google:v1:" + kind, WINDOW, limit, secrets.token_hex(16)
         )
@@ -97,7 +115,7 @@ def lookup(query, origin=None, radius=None, by_distance=False):
             locationBias={"circle": {"center": coords(origin), "radius": radius}},
             rankPreference="DISTANCE" if by_distance else "RELEVANCE",
         )
-        fields += ",places.primaryTypeDisplayName,places.nationalPhoneNumber"
+        fields += ",places.primaryTypeDisplayName,places.nationalPhoneNumber,places.rating,places.userRatingCount"
     data = post(
         "places", "https://places.googleapis.com/v1/places:searchText", body, fields
     )
@@ -125,6 +143,8 @@ def lookup(query, origin=None, radius=None, by_distance=False):
                 row.update(
                     id=pid,
                     google_id=gid,
+                    google_rating=raw.get("rating"),
+                    google_count=raw.get("userRatingCount"),
                     review_key="google:" + pid,
                     phone=phone,
                     category=raw.get("primaryTypeDisplayName", {}).get(

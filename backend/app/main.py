@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT.parent / ".env")
 load_dotenv(ROOT.parents[1] / ".env")
 from . import sessions
-from .routers import auth, me, reviews, menus, admin, chat, places
+from .routers import auth, me, reviews, menus, admin, chat, places, images
 from . import local_model, operations as ops
 
 app = FastAPI(title="MEALMATE", version="0.9.4", lifespan=local_model.lifespan)
@@ -26,7 +26,7 @@ app.include_router(menus.router)
 app.include_router(admin.router)
 app.include_router(chat.router)
 app.include_router(places.router)
-cache = sessions.store
+app.include_router(images.router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -64,6 +64,10 @@ async def protect(request: Request, call_next):
             )
         length = request.headers.get("content-length")
         limit = 8_000_000 if path == "/api/admin/ranking" else 256_000
+        if path.rstrip("/") in ("/api/profile/photo", "/api/admin/catalog/menus/photo"):
+            limit = 6_020_000
+            if not length:
+                return secure_headers(JSONResponse({"detail": "Content-Length 필요"}, status_code=411), path)
         if length and (
             not length.isascii()
             or not length.isdigit()

@@ -32,7 +32,9 @@ def search(env,monkeypatch):
         else:rows=[row,row] if body['textQuery']=='동명' else [row]
         return httpx.Response(200,json={'places':rows})
     monkeypatch.setattr(ranking,'review_stats',lambda *a:{})
-    monkeypatch.setattr(ranking,'ai_scores',lambda *a:pytest.fail('Google content must not reach AI'))
+    from app import ai_providers
+    for provider in ("gemini", "ollama"):
+        monkeypatch.setattr(ai_providers, provider, lambda *a, **kw: pytest.fail("Google content must not reach AI"))
     monkeypatch.setattr(maps,'client',httpx.Client(transport=httpx.MockTransport(reply)))
     monkeypatch.setattr(maps,'KEY','dummy')
     monkeypatch.setenv('GOOGLE_MAPS_FREE_CONFIRMED','true')

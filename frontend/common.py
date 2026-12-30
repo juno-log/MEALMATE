@@ -2,11 +2,12 @@
 
 import os
 import io
+import json
 import base64
 from pathlib import Path
 import httpx
 import streamlit as st
-from PIL import Image, ImageOps
+from PIL import Image
 
 S = st.session_state
 API = os.getenv("MEAL_API_ORIGIN", "http://127.0.0.1:8001").rstrip("/")
@@ -29,12 +30,24 @@ def api(path, method="GET", body=None, params=None, binary=False, soft=False):
     }
     if S.get("guest"):
         cookies[COOKIE + "_chat"] = S.guest
+    options = {"json": body}
+    if isinstance(body, dict):
+        for field in ("avatar", "image"):
+            if isinstance(body.get(field), bytes):
+                payload = dict(body)
+                raw = payload.pop(field)
+                path += "/photo"
+                options = {
+                    "data": {"payload": json.dumps(payload, ensure_ascii=False)},
+                    "files": {"file": ("photo", raw, "application/octet-stream")},
+                }
+                break
     try:
         r = httpx.request(
             method,
             API + "/api/" + path,
             params=params,
-            json=body,
+            **options,
             cookies=cookies,
             headers={"Origin": UI, "X-Meal-Request": "1"},
             timeout=70,
@@ -56,30 +69,35 @@ def api(path, method="GET", body=None, params=None, binary=False, soft=False):
     st.stop()
 
 
-def jpeg(file, side=240):
-    if file.size > 6_000_000:
-        raise ValueError
-    source = Image.open(file)
-    if source.width * source.height > 20_000_000:
-        raise ValueError
-    im = ImageOps.exif_transpose(source).convert("RGB")
-    im.thumbnail((side, side))
-    buf = io.BytesIO()
-    im.save(buf, "JPEG", quality=78, optimize=True)
-    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
-
-
-def photo(label, original, side=240):
+def photo(label, original, menu=False, identity=""):
+    legacy = original.startswith("data:image/jpeg;base64,")
+    current = original
     if original:
-        st.image(base64.b64decode(original.split(",", 1)[1]), width=128)
-    file = st.file_uploader(label, type=["jpg", "jpeg", "png", "webp"])
+        if legacy:
+            current = base64.b64decode(original.split(",", 1)[1])
+            preview = current
+        elif menu:
+            preview = original
+        else:
+            preview = api("profile/photo", binary=True, soft=True)
+        if preview:
+            st.image(preview, width=128)
+    key = f"{label}_{identity}_{original[-44:]}"
+    file = st.file_uploader(label, type=["jpg", "jpeg", "png", "webp"], key=key)
     if file:
         try:
-            return jpeg(file, side)
-        except (ValueError, OSError, Image.DecompressionBombError):
-            st.error("사진 크기와 파일 형식을 확인하세요.")
+            if file.size > 6_000_000:
+                raise ValueError
+            raw = file.getvalue()
+            with Image.open(io.BytesIO(raw), formats=("JPEG", "PNG", "WEBP")) as im:
+                if im.width * im.height > 20_000_000 or getattr(im, "is_animated", False):
+                    raise ValueError
+                im.verify()
+            return raw
+        except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
+            st.error("6MB 이하, 2천만 화소 이하의 정지 사진을 선택하세요.")
             st.stop()
-    return "" if original and st.checkbox("기존 사진 제거") else original
+    return "" if original and st.checkbox("기존 사진 제거", key="remove_" + key) else current
 
 
 browser = st.components.v2.component(

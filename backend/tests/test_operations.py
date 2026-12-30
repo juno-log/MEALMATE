@@ -20,7 +20,7 @@ def test_idempotent_seed_and_atomic_catalog():
     assert before == (ops.revision(), ops.history(), ops.catalog('menus'))
 
 
-def test_daily_limit_and_sessions(env):
+def test_active_sessions(env):
     now = int(time.time())
     sessions.track('a', 'one', now+300)
     sessions.track('a', 'one', now+400)
@@ -32,11 +32,8 @@ def test_daily_limit_and_sessions(env):
     assert sessions.active_count() == 1
     sessions.forget('two','c')
     assert sessions.active_count() == 0
-    ops.reserve('kakao_keyword', 1)
-    with pytest.raises(HTTPException) as error:
-        ops.reserve('kakao_keyword', 1)
-    assert error.value.status_code == 429
-    assert ops.totals()['daily'][-1]['kakao_keyword'] == 1
+    ops.count("search")
+    assert ops.totals()["daily"][-1]["search"] == 1
 
 
 def test_config_and_error_history():

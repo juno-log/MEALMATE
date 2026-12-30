@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from .. import sessions as s
 from ..deps import Session
 from ..schemas import Profile
+from ..services import storage
 from ..db import REST, write
 
 router = APIRouter(prefix="/api", tags=["me"])
@@ -20,18 +21,25 @@ def profile(data: Session):
 
 @router.post("/profile")
 def create_profile(payload: Profile, data: Session):
-    return write("POST", "meal_profiles", data, payload.model_dump())
+    return persist("POST", payload, data)
 
 
 @router.patch("/profile")
 def update_profile(payload: Profile, data: Session):
-    return write(
-        "PATCH",
-        "meal_profiles",
-        data,
-        payload.model_dump(),
-        {"id": "eq." + data["user"]["id"]},
-    )
+    return persist("PATCH", payload, data)
+
+
+def persist(method, payload, data, raw=None):
+    uid = data["user"]["id"]
+    updating = method == "PATCH"
+    old = (profile(data) or {}).get("avatar", "") if updating else ""
+    filters = {"id": "eq." + uid} if updating else None
+    body = payload.model_dump()
+
+    def save(ref):
+        return write(method, "meal_profiles", data, dict(body, avatar=ref), filters)
+
+    return storage.replace(old, payload.avatar, raw, save, uid)
 
 
 @router.get("/profile/admin")

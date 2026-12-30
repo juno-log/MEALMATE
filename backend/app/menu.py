@@ -17,13 +17,6 @@ KEYWORDS = {"국물": ("국물", "뜨끈", "따뜻"), "매콤": ("매콤", "매�
             "시원": ("시원", "차가운", "더워")}
 
 
-PLACES = [
-        ("정성식당", 25, 18, 22, (4.7, 381), (4.8, 512)),
-        ("오늘의 부엌", 14, 12, 18, (4.9, 212), (4.6, 327)),
-        ("소담 한 상", 42, 28, 24, (4.5, 593), (4.7, 611)),
-    ]
-
-
 def recommend(q: Choice, dishes=None):
     from .operations import catalog
     category = next((c for c in MENU if c in q.message), q.category)
@@ -41,14 +34,3 @@ def recommend(q: Choice, dishes=None):
         ranked.append((-score,i,dict(name=dish,category=cuisine,style=weight,tags=matches,**({"image":item["image"]} if item.get("image") else {}))))
     ranked.sort(key=lambda x:x[:2])
     return [ranked[(q.turn+i)%len(ranked)][2] for i in range(min(5,len(ranked)))]
-
-
-def places(platform, minutes, mode, sort):
-    from .operations import catalog
-    rows=[]
-    source='naver' if platform=='네이버' else 'google'
-    for p in catalog('places'):
-        time=p[{'도보':'walk','버스':'bus','지하철':'rail'}[mode]]
-        if p['active'] and time<=minutes:
-            rows.append(dict(id=p['id'],name=p['name'],minutes=time,rating=p[source],count=p[source+'_count']))
-    return sorted(rows,key=lambda p:p['minutes'] if sort=='시간' else -p[sort])

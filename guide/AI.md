@@ -1,73 +1,58 @@
-# MEALMATE 챗봇 운영 안내
+# 메뉴 추천 설정
 
-[Gemini 설정](GEMINI_SETUP.md) · [Ollama 설치](OLLAMA_SETUP.md) · [문서 목록](../README.md)
+[빠른 시작](../QUICKSTART.md) · [환경변수](ENV_SETUP.md) · [구현](../backend/app/services/chat.py)
 
-## 사용 방법
+## 동작 모드
 
-VS Code에서 meal.code-workspace를 열고 F5로 서버를 시작합니다. 이미 8000번 포트에서 실행 중이라면 서버를 중복 실행하지 않습니다.
-
-1. http://127.0.0.1:8001/ 에서 음식 종류와 스타일을 고르고 원하는 음식을 입력합니다. 예를 들어 “매콤한 국물 요리가 먹고 싶어”라고 입력합니다.
-2. 외부 AI에 요청하지 않으려면 시작 전 **로컬 전용**을 선택합니다. 이 경우에도 Redis와 회원 기능은 기존 서버에 연결됩니다.
-3. 메뉴 추천받기를 누르면 최대 세 가지 후보와 첫 메뉴의 추천 이유가 표시됩니다. 메뉴 버튼을 누르면 해당 메뉴로 맛집 검색을 시작할 수 있습니다. 맛집 검색은 [카카오맵 키 설정](PLACES.md)이 필요합니다.
-4. “그건 말고 가볍게”처럼 이어서 요청하거나 다시 추천을 누릅니다. 새 대화를 시작하면 이전 대화가 추천 문맥에서 제외됩니다.
-
-## 동작 방식
-
-- app/chat.py에서 활성 메뉴를 가져와 선택 조건과 등록된 비선호 음식, 최근 메뉴를 반영합니다. 취향 키워드와 메뉴명은 단순 매칭을 사용하며 알레르기 여부나 재료의 안전성을 판정하지 않습니다.
-- app/ai_providers.py는 Gemini 3.1 Flash-Lite를 먼저 호출합니다. 실패하면 로컬 Ollama의 qwen3:4b를 호출하며 응답을 검증할 수 없거나 연결이 실패하면 규칙 추천을 반환합니다. 모델은 관리자가 등록한 후보에서만 선택합니다.
-- POST /api/chat은 사이트와 같은 출처 및 X-Meal-Request 헤더를 요구합니다. action은 start, ask, again 중 하나이며 local_only로 외부 AI 호출을 끌 수 있습니다. 기존 POST /api/recommend는 규칙 추천용으로 유지합니다.
-- 관리자 → 시스템에서 오늘의 Gemini·Ollama 요청과 실패 건수, Gemini 응답의 토큰 수, 캐시 사용, 규칙 추천 횟수와 로컬 모델 준비 여부를 볼 수 있습니다. 실제 이용 한도는 Google AI Studio에서 확인합니다.
-- Redis에서 최근 5회 입력과 추천 메뉴를 세션별로 30분간 기억합니다. 결과 캐시는 세션과 조건, 후보 목록, 카탈로그 버전 및 제공자 설정에 따라 분리하며 최대 1시간 유지합니다. 캐시 재사용이나 두 AI가 모두 실패하면 일일 횟수가 차감되지 않습니다. 비회원은 IP 기준 3회, 회원은 계정 기준 20회이며 한국 시간 자정에 갱신됩니다. 서비스의 일일 한도에 도달하면 규칙 추천을 사용합니다.
-- Gemini 무료 등급에서는 대화가 Google의 제품 개선에 활용될 수 있습니다. 서비스는 계정 ID, 이메일, 출발역, 프로필 원문을 프롬프트에 넣지 않습니다. 입력한 문장 자체는 전송되므로 개인정보를 입력하지 않습니다. 일부 연락처 패턴은 차단하지만 모든 민감한 내용을 검출할 수는 없습니다.
-
-## 무료 사용 설정
-
-C:\meal\.env에서 변경하고 서버를 재시작합니다. 키는 저장소에 커밋하지 않습니다.
-
-| 변수 | 설정과 의미 |
+| 원하는 동작 | backend/.env 설정 |
 |---|---|
-| AI_ENABLED | false이면 규칙 추천만 사용 |
-| AI_PROVIDER | gemini이면 Gemini 우선, ollama이면 로컬 모델만 사용 |
-| GEMINI_API_KEY | 서버에서만 사용하는 키 |
-| GEMINI_FREE_CONFIRMED | 미결제 Free Tier 프로젝트임을 확인한 뒤 true로 설정 |
-| AI_ALLOW_PAID | false 유지. 다른 값이면 Gemini 호출을 차단 |
-| AI_FALLBACK_ENABLED | true이면 Gemini 장애 시 Ollama 시도 |
-| AI_GUEST_DAILY_LIMIT, AI_MEMBER_DAILY_LIMIT | 비회원 및 회원 일일 AI 요청 한도 |
-| AI_CHAT_TTL, AI_CACHE_TTL | 대화와 결과 캐시 만료 시간(초) |
+| 규칙 기반 추천만 사용 | AI_ENABLED=false |
+| 로컬 모델 우선 | AI_ENABLED=true, AI_PROVIDER=ollama |
+| Gemini 우선 | AI_ENABLED=true, AI_PROVIDER=gemini 및 아래 활성화 조건 |
+| Gemini 실패 시 로컬 모델 시도 | AI_FALLBACK_ENABLED=true |
 
-이 설정은 Google의 결제 상태를 실시간으로 조회하지 않습니다. 결제 계정을 연결하거나 API 키를 바꿀 때는 GEMINI_FREE_CONFIRMED를 false로 설정하고 재확인합니다. OpenAI 키는 사용하지 않습니다.
+설정 변경 후 FastAPI를 재시작합니다. 화면에서 입력한 문장이 외부 모델로 전달될 수 있으므로 개인 정보는 입력하지 않습니다. 외부 AI를 사용하지 않으려면 서버에서 규칙 전용 또는 Ollama 모드를 선택합니다. Supabase와 Redis 연결은 계속 필요합니다.
 
-## Windows 로컬 모델
+### Gemini
 
-프로젝트 전용 실행 파일은 data\ollama\ollama.exe, 가중치는 data\ollama\models에 있습니다. 이 폴더는 Git에서 제외됩니다. 전역 PATH나 Windows 시작 프로그램을 수정하지 않습니다. 서버 시작 시 app/local_model.py에서 로컬 모델이 설치되어 있는지 확인하고, 실행 중이 아니면 127.0.0.1:11439에 Ollama를 시작합니다. 모델을 메모리에 처음 올리는 동안 지연이 생길 수 있습니다.
+[모델 클라이언트](../backend/app/ai_providers.py)의 모델명은 `gemini-3.1-flash-lite`입니다. 개발용 키와 해당 프로젝트의 사용 가능 범위를 확인하세요.
 
-다른 PC에서 복구할 때는 공식 Windows amd64 ZIP을 data\ollama에 풀고 PowerShell에서 다음을 실행합니다.
-
-```powershell
-$env:OLLAMA_HOST = '127.0.0.1:11439'
-$env:OLLAMA_MODELS = 'C:\meal\data\ollama\models'
-$env:OLLAMA_NO_CLOUD = '1'
-.\data\ollama\ollama.exe serve
+```dotenv
+AI_ENABLED=true
+AI_PROVIDER=gemini
+GEMINI_API_KEY=
+GEMINI_FREE_CONFIRMED=false
+AI_ALLOW_PAID=false
+AI_FALLBACK_ENABLED=true
 ```
 
-다른 PowerShell에서 같은 호스트를 설정하고 모델을 받습니다.
+키를 서버에 입력하고 무료 사용 가능 여부를 확인한 경우에만 `GEMINI_FREE_CONFIRMED=true`로 변경합니다. `AI_ALLOW_PAID=false`를 유지합니다. 앱은 외부 계정의 잔여 무료량을 자동으로 확인하지 않습니다. 조건이 맞지 않거나 요청이 실패하면 설정에 따라 로컬 모델 또는 기본 추천을 사용합니다.
+
+### Ollama
+
+앱은 `127.0.0.1:11439`에서 `qwen3:4b`를 찾습니다. Ollama 실행 파일이 PATH에 있는 경우 별도 PowerShell 창에서 아래처럼 실행합니다.
 
 ```powershell
-$env:OLLAMA_HOST = '127.0.0.1:11439'
-.\data\ollama\ollama.exe pull qwen3:4b
-.\data\ollama\ollama.exe list
+$env:OLLAMA_HOST = "127.0.0.1:11439"
+$env:OLLAMA_NO_CLOUD = "1"
+ollama serve
 ```
 
-## 검증
+다른 창에서 동일한 주소에 모델을 준비합니다. 모델 다운로드에는 네트워크와 디스크 여유가 필요합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
-npm.cmd test
+$env:OLLAMA_HOST = "127.0.0.1:11439"
+ollama pull qwen3:4b
+(Invoke-RestMethod http://127.0.0.1:11439/api/tags).models.name
 ```
 
-자동 테스트는 모의 모델 응답과 테스트용 Redis를 사용합니다. 키와 회원의 실제 대화 내용은 로그에 남기지 않습니다.
+Windows에서 별도 설치를 사용하는 경우 [local_model.py](../backend/app/local_model.py)는 AI가 켜져 있고 `backend/data/ollama/ollama.exe`와 해당 폴더의 models 아래에 모델 매니페스트가 있으면 자동 시작을 시도합니다. 실행 파일과 모델은 Git에 포함되지 않습니다. 같은 포트에 서버를 중복 실행하지 마세요.
 
+## 추천 확인
 
-## 후속 요청
+홈에서 취향을 입력하고 **메뉴 추천받기**를 누릅니다. 답변의 출처와 캐시 표시를 확인합니다. 후보가 하나뿐이거나 모델 응답 검증에 실패하면 규칙 추천이 나올 수 있습니다. 맛집 순위는 별도의 [매장 점수](PLACES.md)를 사용합니다.
 
-직전 추천의 순서를 이용해 ‘두 번째 빼고’, ‘3번으로 할래’처럼 지정할 수 있습니다. 특정 메뉴를 직접 선택한 경우 AI를 추가 호출하지 않습니다. 다시 추천에서 새로운 후보가 3개보다 적으면 남은 개수만 제시합니다.
+- `POST /api/chat`은 start, ask, again 동작과 local_only 요청 옵션을 지원합니다. `POST /api/recommend`는 규칙 기반 API입니다.
+- 최근 대화 5건을 Redis에 보관합니다. AI_CHAT_TTL 기본값은 1800초, AI_CACHE_TTL은 3600초입니다.
+- AI_GUEST_DAILY_LIMIT 기본값은 3, AI_MEMBER_DAILY_LIMIT은 20입니다. 앱 한도는 비회원 요청 IP와 회원 계정 기준입니다.
+- **운영 센터 → 운영 현황**에서 호출·실패·캐시 지표를, **시스템**에서 제공자 준비 상태를 확인합니다.

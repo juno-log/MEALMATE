@@ -61,11 +61,6 @@ def change(actor, kind, item_id=None, data=None):
     return {'ok': True}
 
 
-def invalidate(actor):
-    rpc('invalidate', actor=actor, action='검색 캐시 무효화', target='맛집 검색')
-    catalog_cache.invalidate()
-
-
 def ranking():
     return catalog_cache.read('ranking', lambda: rpc('ranking'))
 
@@ -102,11 +97,6 @@ def count(event, amount=1):
         telemetry('count', **payload)
     else:
         pending.append(payload)
-
-
-def reserve(event, cap):
-    if not rpc('count', day=today().isoformat(), event=event, amount=1, cap=cap):
-        raise HTTPException(429, '오늘의 검색 한도에 도달했어요.')
 
 
 def totals():

@@ -11,33 +11,47 @@ def recovery():
 
 def account():
     if not S.user:
-        st.header("로그인")
-        if S.get("writing"):
-            st.info("리뷰 작성에는 로그인이 필요해요.")
-        chosen = st.radio(
-            "계정 메뉴",
-            ["로그인", "회원가입", "인증 메일 / 비밀번호 찾기"],
-            horizontal=True,
-        )
-        if chosen == "로그인":
-            providers = api("auth/providers", soft=True) or {}
-            auth_form(
-                "login",
-                google=providers.get("google"),
-                naver=providers.get("custom:naver"),
-            )
-            st.caption(
-                "기존 회원은 먼저 로그인한 후 내 정보에서 소셜 계정을 연결하세요."
-            )
-        elif chosen == "회원가입":
-            auth_form("signup")
-        else:
-            auth_form("mail")
+        with st.container(key="sign_in", border=True):
+            sign_in()
         return
+    member_view()
+
+
+def sign_in():
+    st.header("로그인")
+    st.caption("취향을 저장하고 다녀온 식당의 리뷰를 남겨보세요.")
+    if S.get("writing"):
+        st.info("리뷰 작성에는 로그인이 필요해요.")
+    chosen = st.radio(
+        "계정 메뉴",
+        ["로그인", "회원가입", "인증 메일 / 비밀번호 찾기"],
+        key="account_mode",
+        horizontal=True,
+    )
+    if chosen == "로그인":
+        providers = api("auth/providers", soft=True) or {}
+        auth_form(
+            "login",
+            google=providers.get("google"),
+            naver=providers.get("custom:naver"),
+        )
+        st.caption("기존 회원은 먼저 로그인한 후 내 정보에서 소셜 계정을 연결하세요.")
+    elif chosen == "회원가입":
+        auth_form("signup")
+    else:
+        auth_form("mail")
+    return
+
+
+def member_view():
     member = api("profile")
     profile = member or {}
     st.header(profile.get("nickname") or "프로필 완성하기")
-    st.text(S.user.get("email") or "소셜 로그인")
+    with st.container(border=True):
+        st.text(S.user.get("email") or "소셜 로그인")
+        st.caption("기본 출발지 · " + (profile.get("station") or "미설정"))
+        st.text("좋아하는 음식  " + (profile.get("likes") or "미설정"))
+        st.text("피하는 음식  " + (profile.get("dislikes") or "미설정"))
     if st.button("로그아웃"):
         api("auth/logout", "POST")
         S.clear()
@@ -61,20 +75,17 @@ def account():
             "기피 음식", profile.get("dislikes", ""), max_chars=100
         )
         station = st.text_input("출발역", profile.get("station", ""), max_chars=50)
-        avatar = photo("프로필 사진", profile.get("avatar", ""))
+        avatar = photo(
+            "프로필 사진", profile.get("avatar", ""), identity=S.user.get("id")
+        )
         if (
             not member
             and S.user.get("google")
             and st.checkbox("Google 프로필 사진 가져오기")
         ):
-            from common import jpeg
-            from io import BytesIO
-
             raw = api("auth/google/photo", binary=True)
             if raw:
-                f = BytesIO(raw)
-                f.size = len(raw)
-                avatar = jpeg(f)
+                avatar = raw
                 st.image(raw, width=96)
         if st.button("프로필 저장", type="primary"):
             api(
@@ -88,6 +99,7 @@ def account():
                     avatar=avatar,
                 ),
             )
+            S.station = station
             go(
                 "review" if S.get("writing") and S.get("place") else "account",
                 flash="저장했습니다.",
@@ -146,7 +158,7 @@ def review_label(row):
         return (
             (row.get("suggested_menu") or "식당") + " / Google Maps 매장 " + value[8:16]
         )
-    return value.split("|", 1)[-1]
+    return row.get("suggested_menu") or "이전 매장 리뷰"
 
 
 def review():
@@ -156,7 +168,10 @@ def review():
     if not r and not S.get("place"):
         go("account")
     if st.button("← 돌아가기"):
-        go("account" if r else "detail", writing=False)
+        go(
+            "account" if r else ("decision" if S.get("decided") else "detail"),
+            writing=False,
+        )
     st.header("리뷰 수정" if r else "리뷰 작성")
     st.text(review_label(r) if r else S.place["name"])
     with st.form("review"):
