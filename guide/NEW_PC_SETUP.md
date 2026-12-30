@@ -21,7 +21,7 @@ ZIP에서는 .vscode와 .env.example이 보이는지 확인하세요. 실행 후
 - [ ] 소스 ZIP의 `meal` 폴더를 `C:\` 아래에 풀어 `C:\meal\app\main.py`가 되도록 합니다. 이미 같은 폴더가 있다면 덮어쓰지 말고 별도 폴더에서 변경 사항을 비교합니다. 이 경우 예시의 루트 경로를 바꿔 사용합니다.
 - [ ] 소스를 직접 옮긴다면 `app`, `supabase`, `tests`, `.vscode`, 루트의 README.md, QUICKSTART.md, guide 폴더, `.env.example`, `.gitignore`, `meal.code-workspace`, `pyproject.toml`, `uv.lock`, `.python-version`, `requirements*.txt`, `package*.json`, `pytest.ini`를 포함합니다. 팀 문서 폴더 docs도 함께 옮깁니다.
 - [ ] `.env`는 소스 ZIP에 없습니다. 본인이 관리하는 안전한 비밀 저장소를 통해 값을 복구합니다. `.venv`, `node_modules`, `work`, `__pycache__`, `data` 전체를 복사하지 않습니다. `data`에는 기존 백업과 PC별 Ollama 설치 정보가 있습니다. [Ollama 복구](OLLAMA_SETUP.md)는 선택입니다.
-- [ ] Windows용 [Python 3.14](https://www.python.org/downloads/windows/), [VS Code](https://code.visualstudio.com/) 및 Microsoft Python·Python Debugger 확장을 설치합니다. 개발 테스트에는 [Node.js](https://nodejs.org/en/download)도 필요합니다. 확인한 버전은 Python 3.14.6, Node.js 26.13.1, npm 11.20.0입니다.
+- [ ] Windows용 [Python 3.11](https://www.python.org/downloads/windows/), [VS Code](https://code.visualstudio.com/) 및 Microsoft Python·Python Debugger 확장을 설치합니다. 개발 테스트에는 [Node.js](https://nodejs.org/en/download)도 필요합니다. 기존 테스트에 사용한 버전은 Node.js 26.13.1, npm 11.20.0입니다.
 
 ## 2. 가상환경과 패키지
 
@@ -36,28 +36,28 @@ uv sync --locked
 uv run --locked python --version
 ```
 
-Python 3.14 계열을 사용합니다. 정상 실행되면 3단계로 이동합니다. 개발 의존성을 제외하려면 `uv sync --locked --no-dev`를 사용하고 실행할 때도 `uv run --locked --no-dev`를 사용하세요. 패키지를 변경할 때는 `uv sync`를 실행하고 잠금 파일 변경 사항을 함께 검토합니다.
+Python 3.11 계열을 사용합니다. 정상 실행되면 3단계로 이동합니다. 개발 의존성을 제외하려면 `uv sync --locked --no-dev`를 사용하고 실행할 때도 `uv run --locked --no-dev`를 사용하세요. 패키지를 변경할 때는 `uv sync`를 실행하고 잠금 파일 변경 사항을 함께 검토합니다.
 
 ### B. 기존 pip 방식
 
-PowerShell에서 실행합니다. `py -3.14`가 없다면 3.14를 설치하거나 아래 대체 경로를 사용합니다. 기존 `.venv`가 있는 PC에서는 그대로 덮어쓰지 마세요. [Python 가상환경 공식 안내](https://docs.python.org/3.14/library/venv.html)
+PowerShell에서 실행합니다. `py -3.11`가 없다면 3.11를 설치하거나 아래 대체 경로를 사용합니다. 기존 `.venv`가 있는 PC에서는 그대로 덮어쓰지 마세요. [Python 가상환경 공식 안내](https://docs.python.org/3.11/library/venv.html)
 
 ```powershell
 Set-Location -LiteralPath 'C:\meal'
 Test-Path -LiteralPath '.\app\main.py'
-py -3.14 --version
+py -3.11 --version
 ```
 
-첫 결과가 True이고 3.14.x가 확인되면 진행합니다.
+첫 결과가 True이고 3.11.x가 확인되면 진행합니다.
 
 ```powershell
-py -3.14 -m venv .venv
+py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe --version
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-런처에서 찾지 못하지만 Anaconda 등으로 **Python 3.14**가 설치되어 있다면 다음 예시로 위 첫 줄만 대체합니다. 실제 경로가 맞는지 버전을 먼저 확인하세요.
+런처에서 찾지 못하지만 Anaconda 등으로 **Python 3.11**가 설치되어 있다면 다음 예시로 위 첫 줄만 대체합니다. 실제 경로가 맞는지 버전을 먼저 확인하세요.
 
 ```powershell
 $PythonExe = Join-Path $env:USERPROFILE 'anaconda3\python.exe'

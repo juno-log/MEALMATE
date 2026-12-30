@@ -27,7 +27,7 @@
 
 ## 실행
 
-새 PC에서는 [설치 안내](guide/NEW_PC_SETUP.md)에 따라 프로젝트 루트에서 `uv sync --locked`로 Python 3.14 개발 환경을 준비하고 `.env`를 별도로 복구합니다. 일반 `uv sync`도 지원합니다. Git에는 `pyproject.toml`, `uv.lock`, `.python-version`을 함께 올립니다.
+새 PC에서는 [설치 안내](guide/NEW_PC_SETUP.md)에 따라 프로젝트 루트에서 `uv sync --locked`로 Python 3.11 개발 환경을 준비하고 `.env`를 별도로 복구합니다. 일반 `uv sync`도 지원합니다. Git에는 `pyproject.toml`, `uv.lock`, `.python-version`을 함께 올립니다.
 
 기존 PC에서 `meal.code-workspace`를 열고 **F5**를 누르거나 PowerShell에서 아래 명령을 실행합니다. 동시에 두 서버를 시작하지 않습니다.
 

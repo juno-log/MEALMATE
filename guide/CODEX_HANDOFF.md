@@ -11,8 +11,8 @@
 ## 1. 재개 순서
 
 1. `Get-Location`, `Get-ChildItem -Force -Name`, `Test-Path .\app\main.py`를 확인합니다. 원본 경로에 Git 이력이 있다고 가정하지 않습니다. 기존 파일과 사용자의 변경을 보존합니다.
-2. [새 PC 설치](NEW_PC_SETUP.md) → [환경변수 목록](ENV_SETUP.md) → [VS Code·PowerShell 실행](../QUICKSTART.md). 기본 python이 3.15일 수 있습니다. 이 프로젝트는 3.14.6 가상환경에서 검증했습니다.
-   - uv 환경은 루트에서 `uv sync --locked`로 복원합니다. Python 3.14와 dev 그룹을 사용하며, Node.js 의존성은 `npm.cmd ci --ignore-scripts`로 준비합니다. 기존 pip 방식과 혼용하지 않습니다.
+2. [새 PC 설치](NEW_PC_SETUP.md) → [환경변수 목록](ENV_SETUP.md) → [VS Code·PowerShell 실행](../QUICKSTART.md). 가상환경의 Python 버전이 3.11.x인지 확인합니다.
+   - uv 환경은 루트에서 `uv sync --locked`로 복원합니다. Python 3.11와 dev 그룹을 사용하며, Node.js 의존성은 `npm.cmd ci --ignore-scripts`로 준비합니다. 기존 pip 방식과 혼용하지 않습니다.
 3. 포트 8000 사용 중이면 `(Invoke-RestMethod 'http://127.0.0.1:8000/openapi.json').info`로 서비스와 버전을 확인합니다. 기존 서버 PID는 재사용하지 않습니다. 다른 PC로 프로세스나 쿠키는 이동하지 않습니다.
 4. [검증 명령](TESTING.md)으로 테스트합니다. 서버와 테스트 실행에 사용하는 Python은 `.\.venv\Scripts\python.exe`입니다. 테스트용 Node.js와 npm 의존성도 필요합니다.
 5. 사용자 요청과 관련된 파일만 수정합니다. 공유 운영 DB 변경, 영구 삭제, 계정 통합, 권한 변경, 과금 설정, 외부 배포 전에는 영향과 대상부터 확인합니다. 정기 보고는 짧게 합니다.
@@ -45,7 +45,7 @@
 
 - v0.9.2에서 최고 관리자 위임과 이력 저장을 도입했습니다. v0.9.3부터 비밀번호 없이 로그인 후 10분 안에 기존 관리자로 위임합니다. 두 계정의 앱 세션이 종료됩니다. 운영 DB에서 위임 성공 여부는 추정하지 말고 [관리자 안내](ADMIN_SETUP.md)를 참고합니다.
 - v0.9.4는 관리자 조회 병렬화, 회원 취향 조회와 장소 검색 동시 처리, 통계 후처리, 정적 파일 압축 및 재검증을 적용했습니다. [테스트와 측정 결과](TESTING.md)를 참고합니다.
-- 서버 실행은 [빠른 실행](../QUICKSTART.md), 설정은 [환경변수 목록](ENV_SETUP.md)을 따릅니다. 새 PC에서는 Python 3.14 가상환경과 npm 패키지를 새로 설치합니다. npm 설치는 Python 테스트에도 필요합니다.
+- 서버 실행은 [빠른 실행](../QUICKSTART.md), 설정은 [환경변수 목록](ENV_SETUP.md)을 따릅니다. 새 PC에서는 Python 3.11 가상환경과 npm 패키지를 새로 설치합니다. npm 설치는 Python 테스트에도 필요합니다.
 
 ## 5. 다음 작업 후보
 

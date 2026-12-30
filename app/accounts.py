@@ -246,21 +246,34 @@ def exchange(payload: Exchange, request: Request, response: Response):
     if not raw:
         raise HTTPException(400, "링크가 만료됐습니다. 요청한 브라우저에서 새 링크를 열어 주세요.")
     flow = json.loads(raw)
-    if flow["kind"] == "link" and s.session(request)["user"]["id"] != flow["owner"]:
-        raise HTTPException(403, "연결을 시작한 계정으로 다시 로그인하세요.")
+    kind = flow["kind"]
+    if kind == "link":
+        current = s.session(request)
+        if current["user"]["id"] != flow["owner"]:
+            raise HTTPException(403, "연결을 시작한 계정으로 다시 로그인하세요.")
+        login_method = current.get("login_method", "unknown")
+    elif kind == "social":
+        login_method = {"google": "google", naver.PROVIDER: "naver"}.get(flow.get("provider"), "unknown")
+    elif kind in ("signup", "resend"):
+        login_method = "email_verification"
+    elif kind == "recover":
+        login_method = "password_recovery"
+    else:
+        login_method = "unknown"
     tokens = s.upstream("POST", "/auth/v1/token", {
         "auth_code": payload.code, "code_verifier": flow["verifier"]
     }, params={"grant_type": "pkce"})
-    if flow["kind"] == "link" and tokens["user"]["id"] != flow["owner"]:
+    if kind == "link" and tokens["user"]["id"] != flow["owner"]:
         raise HTTPException(403, "연결된 계정이 일치하지 않습니다.")
     if flow.get("provider") == naver.PROVIDER:
         identities = tokens["user"].get("identities") or []
         if not any(i.get("provider") == naver.PROVIDER for i in identities):
             raise HTTPException(403, "네이버 계정 연결을 확인하지 못했습니다.")
-    if flow["kind"] == "social":
+    if kind == "social":
         tokens["user"]["user_metadata"] = {}
     s.clear_cookie(response, s.FLOW)
-    return {**s.start(request, response, tokens, flow["keep"]), "recovery": flow["kind"] == "recover"}
+    result = s.start(request, response, tokens, flow["keep"], login_method=login_method)
+    return {**result, "recovery": kind == "recover"}
 
 
 @router.post("/auth/login")
@@ -269,7 +282,7 @@ def login(payload: Login, request: Request, response: Response):
     tokens = s.upstream("POST", "/auth/v1/token", {
         "email": payload.email, "password": payload.password.get_secret_value()
     }, params={"grant_type": "password"})
-    return s.start(request, response, tokens, payload.keep, reset_counter=counter)
+    return s.start(request, response, tokens, payload.keep, login_method="email", reset_counter=counter)
 
 
 @router.post("/auth/logout")

@@ -191,7 +191,7 @@ def generation(uid):
     return PREFIX + "user:" + uid
 
 
-def start(request, response, data, keep, *, reset_counter=None):
+def start(request, response, data, keep, *, login_method, reset_counter=None):
     db = redis_db()
     tokens = token_data(data)
     u = data["user"]
@@ -212,7 +212,7 @@ def start(request, response, data, keep, *, reset_counter=None):
     if not version:
         raise HTTPException(503, "세션을 생성할 수 없습니다.")
     ttl = REMEMBER if keep else IDLE
-    data = dict(**tokens, user=user, version=version, keep=keep,
+    data = dict(**tokens, user=user, login_method=login_method, version=version, keep=keep,
                 started=int(time.time()), deadline=int(time.time()) + REMEMBER)
     issue(request, response, COOKIE, data, ttl, keep)
     return {"user": user}

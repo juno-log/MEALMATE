@@ -3,7 +3,7 @@ from urllib.parse import urlsplit, parse_qs
 import httpx
 import pytest
 
-from test_sessions import env, uid, login
+from test_sessions import env, uid, login, login_method
 from app import sessions as s
 
 
@@ -47,6 +47,7 @@ def test_google_callback(google):
     assert params['provider']==['google'] and params['redirect_to']==[s.ORIGIN+'/']
     assert params['code_challenge_method']==['s256'] and 'code_verifier' not in params
     r=c.post('/api/auth/exchange', json={'code':'example'})
+    assert login_method(c)=='google'
     assert r.json()['user']['google'] and 'private_' not in r.text and '외부닉' not in r.text
     assert 'HttpOnly' in r.headers['set-cookie'] and 'Max-Age=2592000' in r.headers['set-cookie']
     assert c.post('/api/auth/exchange', json={'code':'example'}).status_code==400

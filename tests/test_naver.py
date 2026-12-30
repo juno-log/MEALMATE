@@ -5,7 +5,7 @@ import pytest
 
 from app import naver, sessions as s, admin
 from app.check_naver import valid_redirect
-from test_sessions import env, uid, login
+from test_sessions import env, uid, login, login_method
 
 
 @pytest.fixture
@@ -54,6 +54,7 @@ def test_naver_email_optional_pkce(provider):
     assert params['provider']==['custom:naver'] and params['code_challenge_method']==['s256']
     assert params['redirect_to']==[s.ORIGIN+'/'] and 'code_verifier' not in params
     r=c.post('/api/auth/exchange',json={'code':'example'})
+    assert login_method(c)=='naver'
     assert r.json()['user']['naver'] and r.json()['user']['email'] is None
     assert 'hidden' not in r.text and '외부닉' not in r.text and 'HttpOnly' in r.headers['set-cookie']
     assert c.get('/api/auth/session').json()['user']['id']==uid
@@ -80,6 +81,7 @@ def test_link_unlink(provider):
     assert c.post('/api/auth/naver').is_success
     user['identities'].append(dict(provider=naver.PROVIDER,identity_id=uid))
     assert c.post('/api/auth/exchange',json={'code':'example'}).json()['user']['id']==uid
+    assert login_method(c)=='email'
     assert c.get('/api/auth/naver').json()==dict(connected=True,can_unlink=True)
     assert c.delete('/api/auth/naver').is_success
     redirects['url']='https://nid.naver.com.example.invalid/oauth2/authorize?state=test'

@@ -51,6 +51,10 @@ def key(c):
     return s.PREFIX+s.COOKIE+":"+s.digest(c.cookies[s.COOKIE])
 
 
+def login_method(c):
+    return json.loads(s.store.get(key(c)))['login_method']
+
+
 def test_login_and_logout(env):
     c, db, calls = env
     assert c.get('/api/profile').status_code == 401
@@ -59,6 +63,7 @@ def test_login_and_logout(env):
     assert 'hidden_' not in r.text and 'hidden_' not in r.headers['set-cookie']
     cookie=r.headers['set-cookie'].lower()
     assert 'httponly' in cookie and 'samesite=lax' in cookie and 'max-age' not in cookie
+    assert login_method(c)=='email' and 'login_method' not in r.text
     old=key(c)
     assert 1798<=db.ttl(old)<=1800
     db.expire(old,5)
@@ -124,6 +129,7 @@ def test_refresh_expiration_and_rls(env):
     data['expires']=0
     db.set(k,json.dumps(data),ex=600)
     assert c.get('/api/reviews').status_code==200
+    assert login_method(c)=='email'
     assert calls[-2].url.params['grant_type']=='refresh_token'
     assert calls[-1].url.params['owner_id']=='eq.'+uid
     assert calls[-1].headers['authorization']=='Bearer hidden_access'
@@ -133,6 +139,17 @@ def test_refresh_expiration_and_rls(env):
     assert c.get('/api/reviews').status_code==401
 
 
+@pytest.mark.parametrize('resend', [False, True])
+def test_verification_method(env, resend):
+    c,_,_=env
+    if resend:
+        assert c.post('/api/auth/mail',json={'email':login['email'],'reset':False}).is_success
+    else:
+        assert c.post('/api/auth/signup',json={**login,'nickname':'tester'}).is_success
+    assert c.post('/api/auth/exchange',json={'code':'example'}).is_success
+    assert login_method(c)=='email_verification'
+
+
 def test_one_time_exchange(env):
     c,db,calls=env
     assert c.post('/api/auth/signup',json={**login,'nickname':'테스터'}).is_success
@@ -140,6 +157,7 @@ def test_one_time_exchange(env):
     assert c.post('/api/auth/mail',json={'email':login['email'],'reset':True}).is_success
     assert calls[-1].url.params['redirect_to']==s.ORIGIN+'/'
     r=c.post('/api/auth/exchange',json={'code':'example'})
+    assert login_method(c)=='password_recovery'
     assert r.json()['recovery'] and 'hidden' not in r.text
     assert json.loads(calls[-1].content)['code_verifier']
     assert c.post('/api/auth/exchange',json={'code':'example'}).status_code==400
